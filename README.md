@@ -2,7 +2,7 @@
 
 A console-based Java app for managing hostel rooms and students — add rooms, register students, allocate rooms, and track who lives where.
 
-**Status: Week 3 project, in progress (Day 2 of 7 done).**
+**Status: Week 3 project, in progress (Day 3 of 7 done).**
 
 ## Features (so far)
 - Add a room with a room number and bed capacity
@@ -15,24 +15,31 @@ A console-based Java app for managing hostel rooms and students — add rooms, r
 - Search a student by roll number or part of their name
 - Search a room by number to see its occupants by name
 - Vacancy check: free beds per room, total free beds, and full-room count
+- Data persists in CSV files (`rooms.csv`, `students.csv`) — rooms, students and allocations are reloaded on the next run
 
 ## Build plan for the week
 | Day | Work |
 | --- | --- |
 | 1 | Project setup, Student and Room models, add / allocate / list ✅ |
 | 2 | View allocations, search student or room, vacancy check ✅ |
-| 3 | Save and load students and rooms from CSV files |
+| 3 | Save and load students and rooms from CSV files ✅ |
 | 4 | Occupancy and fees report |
 | 5 | Input validation and a cleaner menu |
 | 6 | Edit, vacate, transfer and delete records |
 | 7 | Final polish, sample data, complete README |
 
 ## Concepts used
-Classes and objects, ArrayList, loops, switch, Scanner input, and basic validation (blank checks, duplicate checks, NumberFormatException handling). Search uses case-insensitive matching and partial name matching with `contains`.
+Classes and objects, ArrayList, loops, switch, Scanner input, and basic validation (blank checks, duplicate checks, NumberFormatException handling). Search uses case-insensitive matching and partial name matching with `contains`. CSV persistence uses `BufferedReader` / `FileReader` and `PrintWriter` / `FileWriter` with try-with-resources; a missing file means "nothing saved yet", and malformed lines are skipped with a warning instead of crashing.
+
+## Data files
+- `rooms.csv` — `roomNo,capacity,occupants` where occupants is a semicolon-separated list of roll numbers (empty when the room is empty)
+- `students.csv` — `name,rollNo,course,roomNo` where roomNo is empty when not allocated yet
+
+Both files are created next to the program and rewritten after every add or allocate.
 
 ## How to run
 ```bash
-javac Student.java Room.java HostelManagement.java
+javac Student.java Room.java HostelStorage.java HostelManagement.java
 java HostelManagement
 ```
 
