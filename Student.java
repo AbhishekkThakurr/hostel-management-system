@@ -5,10 +5,14 @@ public class Student {
     private String roomNo; // empty string means not allocated yet
 
     public Student(String name, String rollNo, String course) {
+        this(name, rollNo, course, "");
+    }
+
+    public Student(String name, String rollNo, String course, String roomNo) {
         this.name = name;
         this.rollNo = rollNo;
         this.course = course;
-        this.roomNo = "";
+        this.roomNo = roomNo == null ? "" : roomNo;
     }
 
     public String getName() {
