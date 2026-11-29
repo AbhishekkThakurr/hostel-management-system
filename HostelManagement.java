@@ -3,9 +3,19 @@ import java.util.List;
 import java.util.Scanner;
 
 public class HostelManagement {
-    private List<Student> students = new ArrayList<>();
-    private List<Room> rooms = new ArrayList<>();
+    private List<Student> students;
+    private List<Room> rooms;
     private Scanner scanner = new Scanner(System.in);
+
+    public HostelManagement() {
+        this.rooms = HostelStorage.loadRooms();
+        this.students = HostelStorage.loadStudents();
+        if (!rooms.isEmpty() || !students.isEmpty()) {
+            System.out.println("Loaded " + rooms.size() + " room(s) and "
+                    + students.size() + " student(s) from CSV files.");
+            System.out.println();
+        }
+    }
 
     public static void main(String[] args) {
         HostelManagement app = new HostelManagement();
@@ -98,6 +108,7 @@ public class HostelManagement {
             return;
         }
         rooms.add(new Room(roomNo, capacity));
+        HostelStorage.saveRooms(rooms);
         System.out.println("Room " + roomNo + " added with capacity " + capacity + ".");
     }
 
@@ -124,6 +135,7 @@ public class HostelManagement {
             course = "Not specified";
         }
         students.add(new Student(name, rollNo, course));
+        HostelStorage.saveStudents(students);
         System.out.println("Student added: " + name + " (" + rollNo + ").");
     }
 
@@ -160,6 +172,8 @@ public class HostelManagement {
         }
         room.addOccupant(rollNo);
         student.setRoomNo(roomNo);
+        HostelStorage.saveRooms(rooms);
+        HostelStorage.saveStudents(students);
         System.out.println("Allocated: " + student.getName() + " (" + rollNo + ") -> Room " + roomNo + ".");
     }
 
