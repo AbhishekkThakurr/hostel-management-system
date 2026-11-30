@@ -56,11 +56,14 @@ public class HostelManagement {
                     vacancyCheck();
                     break;
                 case "10":
+                    showReport();
+                    break;
+                case "11":
                     running = false;
                     System.out.println("Goodbye!");
                     break;
                 default:
-                    System.out.println("Invalid option. Please choose 1-10.");
+                    System.out.println("Invalid option. Please choose 1-11.");
                     break;
             }
             System.out.println();
@@ -79,7 +82,8 @@ public class HostelManagement {
         System.out.println("7. Search student");
         System.out.println("8. Search room");
         System.out.println("9. Vacancy check");
-        System.out.println("10. Exit");
+        System.out.println("10. Occupancy and fees report");
+        System.out.println("11. Exit");
         System.out.print("Choose an option: ");
     }
 
@@ -299,6 +303,10 @@ public class HostelManagement {
             }
         }
         System.out.println("Total free beds: " + totalFree + "  |  Full rooms: " + fullRooms + " of " + rooms.size());
+    }
+
+    private void showReport() {
+        FeesReport.printReport(rooms, students);
     }
 
     private Student findStudent(String rollNo) {
