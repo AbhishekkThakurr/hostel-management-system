@@ -1,4 +1,3 @@
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
@@ -27,88 +26,100 @@ public class HostelManagement {
         while (running) {
             printMenu();
             String choice = scanner.nextLine().trim();
-            switch (choice) {
-                case "1":
-                    addRoom();
-                    break;
-                case "2":
-                    addStudent();
-                    break;
-                case "3":
-                    allocateRoom();
-                    break;
-                case "4":
-                    listRooms();
-                    break;
-                case "5":
-                    listStudents();
-                    break;
-                case "6":
-                    viewAllocations();
-                    break;
-                case "7":
-                    searchStudent();
-                    break;
-                case "8":
-                    searchRoom();
-                    break;
-                case "9":
-                    vacancyCheck();
-                    break;
-                case "10":
-                    showReport();
-                    break;
-                case "11":
-                    running = false;
-                    System.out.println("Goodbye!");
-                    break;
-                default:
-                    System.out.println("Invalid option. Please choose 1-11.");
-                    break;
+            if (choice.isEmpty()) {
+                System.out.println("Please type a menu number (1-11), or 0 to exit.");
+            } else if (choice.equals("0")
+                    || choice.equalsIgnoreCase("exit")
+                    || choice.equalsIgnoreCase("quit")) {
+                running = false;
+                System.out.println("Goodbye!");
+            } else {
+                switch (choice) {
+                    case "1":
+                        addRoom();
+                        break;
+                    case "2":
+                        addStudent();
+                        break;
+                    case "3":
+                        allocateRoom();
+                        break;
+                    case "4":
+                        listRooms();
+                        break;
+                    case "5":
+                        listStudents();
+                        break;
+                    case "6":
+                        viewAllocations();
+                        break;
+                    case "7":
+                        searchStudent();
+                        break;
+                    case "8":
+                        searchRoom();
+                        break;
+                    case "9":
+                        vacancyCheck();
+                        break;
+                    case "10":
+                        showReport();
+                        break;
+                    case "11":
+                        running = false;
+                        System.out.println("Goodbye!");
+                        break;
+                    default:
+                        System.out.println("Invalid option \"" + choice + "\". Please choose 1-11, or 0 to exit.");
+                        break;
+                }
             }
             System.out.println();
         }
     }
 
     private void printMenu() {
+        int freeBeds = 0;
+        for (Room room : rooms) {
+            freeBeds += room.getFreeBeds();
+        }
+        int waiting = 0;
+        for (Student student : students) {
+            if (!student.isAllocated()) {
+                waiting++;
+            }
+        }
         System.out.println("===== Hostel Management System =====");
-        System.out.println("Rooms: " + rooms.size() + "  |  Students: " + students.size());
-        System.out.println("1. Add a room");
-        System.out.println("2. Add a student");
-        System.out.println("3. Allocate a room to a student");
-        System.out.println("4. List all rooms");
-        System.out.println("5. List all students");
-        System.out.println("6. View allocations");
-        System.out.println("7. Search student");
-        System.out.println("8. Search room");
-        System.out.println("9. Vacancy check");
+        System.out.println("Rooms: " + rooms.size() + " (" + freeBeds + " free bed(s))"
+                + "  |  Students: " + students.size() + " (" + waiting + " waiting)");
+        System.out.println("--- Rooms ---");
+        System.out.println(" 1. Add a room");
+        System.out.println(" 4. List all rooms");
+        System.out.println(" 8. Search room");
+        System.out.println(" 9. Vacancy check");
+        System.out.println("--- Students ---");
+        System.out.println(" 2. Add a student");
+        System.out.println(" 5. List all students");
+        System.out.println(" 7. Search student");
+        System.out.println("--- Allocation & Reports ---");
+        System.out.println(" 3. Allocate a room to a student");
+        System.out.println(" 6. View allocations");
         System.out.println("10. Occupancy and fees report");
-        System.out.println("11. Exit");
+        System.out.println("11. Exit  (or type 0 / exit / quit)");
         System.out.print("Choose an option: ");
     }
 
     private void addRoom() {
-        System.out.print("Enter room number: ");
-        String roomNo = scanner.nextLine().trim();
-        if (roomNo.isEmpty()) {
-            System.out.println("Room number cannot be blank.");
+        String roomNo = InputValidator.promptRoomNo(scanner, "Enter room number: ");
+        if (roomNo == null) {
             return;
         }
         if (findRoom(roomNo) != null) {
             System.out.println("Room " + roomNo + " already exists.");
             return;
         }
-        System.out.print("Enter room capacity (number of beds): ");
-        String capacityText = scanner.nextLine().trim();
-        int capacity;
-        try {
-            capacity = Integer.parseInt(capacityText);
-        } catch (NumberFormatException e) {
-            System.out.println("Capacity must be a number.");
-            return;
-        }
-        if (capacity <= 0) {
-            System.out.println("Capacity must be more than 0.");
+        Integer capacity = InputValidator.promptCapacity(scanner);
+        if (capacity == null) {
             return;
         }
         rooms.add(new Room(roomNo, capacity));
@@ -117,26 +128,21 @@ public class HostelManagement {
     }
 
     private void addStudent() {
-        System.out.print("Enter student name: ");
-        String name = scanner.nextLine().trim();
-        if (name.isEmpty()) {
-            System.out.println("Name cannot be blank.");
+        String name = InputValidator.promptName(scanner);
+        if (name == null) {
             return;
         }
-        System.out.print("Enter roll number: ");
-        String rollNo = scanner.nextLine().trim();
-        if (rollNo.isEmpty()) {
-            System.out.println("Roll number cannot be blank.");
+        String rollNo = InputValidator.promptRollNo(scanner, "Enter roll number: ");
+        if (rollNo == null) {
             return;
         }
         if (findStudent(rollNo) != null) {
             System.out.println("A student with roll number " + rollNo + " already exists.");
             return;
         }
-        System.out.print("Enter course (e.g. BTech CSE): ");
-        String course = scanner.nextLine().trim();
-        if (course.isEmpty()) {
-            course = "Not specified";
+        String course = InputValidator.promptCourse(scanner);
+        if (course == null) {
+            return;
         }
         students.add(new Student(name, rollNo, course));
         HostelStorage.saveStudents(students);
@@ -152,8 +158,10 @@ public class HostelManagement {
             System.out.println("No rooms yet. Add a room first (option 1).");
             return;
         }
-        System.out.print("Enter student roll number: ");
-        String rollNo = scanner.nextLine().trim();
+        String rollNo = InputValidator.promptRollNo(scanner, "Enter student roll number: ");
+        if (rollNo == null) {
+            return;
+        }
         Student student = findStudent(rollNo);
         if (student == null) {
             System.out.println("No student found with roll number " + rollNo + ".");
@@ -163,8 +171,10 @@ public class HostelManagement {
             System.out.println(student.getName() + " is already in Room " + student.getRoomNo() + ".");
             return;
         }
-        System.out.print("Enter room number to allocate: ");
-        String roomNo = scanner.nextLine().trim();
+        String roomNo = InputValidator.promptRoomNo(scanner, "Enter room number to allocate: ");
+        if (roomNo == null) {
+            return;
+        }
         Room room = findRoom(roomNo);
         if (room == null) {
             System.out.println("Room " + roomNo + " does not exist.");
@@ -232,10 +242,8 @@ public class HostelManagement {
             System.out.println("No students added yet.");
             return;
         }
-        System.out.print("Enter roll number or part of name to search: ");
-        String query = scanner.nextLine().trim();
-        if (query.isEmpty()) {
-            System.out.println("Search text cannot be blank.");
+        String query = InputValidator.promptSearchText(scanner, "Enter roll number or part of name to search: ");
+        if (query == null) {
             return;
         }
         int found = 0;
@@ -258,10 +266,8 @@ public class HostelManagement {
             System.out.println("No rooms added yet.");
             return;
         }
-        System.out.print("Enter room number to search: ");
-        String roomNo = scanner.nextLine().trim();
-        if (roomNo.isEmpty()) {
-            System.out.println("Room number cannot be blank.");
+        String roomNo = InputValidator.promptRoomNo(scanner, "Enter room number to search: ");
+        if (roomNo == null) {
             return;
         }
         Room room = findRoom(roomNo);
