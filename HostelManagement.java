@@ -27,7 +27,7 @@ public class HostelManagement {
             printMenu();
             String choice = scanner.nextLine().trim();
             if (choice.isEmpty()) {
-                System.out.println("Please type a menu number (1-11), or 0 to exit.");
+                System.out.println("Please type a menu number (1-17), or 0 to exit.");
             } else if (choice.equals("0")
                     || choice.equalsIgnoreCase("exit")
                     || choice.equalsIgnoreCase("quit")) {
@@ -66,11 +66,29 @@ public class HostelManagement {
                         showReport();
                         break;
                     case "11":
+                        editStudent();
+                        break;
+                    case "12":
+                        editRoom();
+                        break;
+                    case "13":
+                        vacateRoom();
+                        break;
+                    case "14":
+                        transferStudent();
+                        break;
+                    case "15":
+                        deleteStudent();
+                        break;
+                    case "16":
+                        deleteRoom();
+                        break;
+                    case "17":
                         running = false;
                         System.out.println("Goodbye!");
                         break;
                     default:
-                        System.out.println("Invalid option \"" + choice + "\". Please choose 1-11, or 0 to exit.");
+                        System.out.println("Invalid option \"" + choice + "\". Please choose 1-17, or 0 to exit.");
                         break;
                 }
             }
@@ -105,7 +123,14 @@ public class HostelManagement {
         System.out.println(" 3. Allocate a room to a student");
         System.out.println(" 6. View allocations");
         System.out.println("10. Occupancy and fees report");
-        System.out.println("11. Exit  (or type 0 / exit / quit)");
+        System.out.println("--- Manage records ---");
+        System.out.println("11. Edit a student");
+        System.out.println("12. Edit a room capacity");
+        System.out.println("13. Vacate a room (remove student from room)");
+        System.out.println("14. Transfer a student to another room");
+        System.out.println("15. Delete a student");
+        System.out.println("16. Delete a room");
+        System.out.println("17. Exit  (or type 0 / exit / quit)");
         System.out.print("Choose an option: ");
     }
 
@@ -313,6 +338,232 @@ public class HostelManagement {
 
     private void showReport() {
         FeesReport.printReport(rooms, students);
+    }
+
+    // --- Day 6: edit, vacate, transfer and delete ---
+
+    private void editStudent() {
+        if (students.isEmpty()) {
+            System.out.println("No students added yet.");
+            return;
+        }
+        String rollNo = InputValidator.promptRollNo(scanner, "Enter roll number of student to edit: ");
+        if (rollNo == null) {
+            return;
+        }
+        Student student = findStudent(rollNo);
+        if (student == null) {
+            System.out.println("No student found with roll number " + rollNo + ".");
+            return;
+        }
+        System.out.println("Current: " + student);
+        String newName = InputValidator.promptOptionalName(scanner, student.getName());
+        if (newName == null) {
+            return;
+        }
+        String newCourse = InputValidator.promptOptionalCourse(scanner, student.getCourse());
+        if (newCourse == null) {
+            return;
+        }
+        if (newName.equals(student.getName()) && newCourse.equals(student.getCourse())) {
+            System.out.println("No changes made.");
+            return;
+        }
+        student.setName(newName);
+        student.setCourse(newCourse);
+        HostelStorage.saveStudents(students);
+        System.out.println("Updated: " + student);
+    }
+
+    private void editRoom() {
+        if (rooms.isEmpty()) {
+            System.out.println("No rooms added yet.");
+            return;
+        }
+        String roomNo = InputValidator.promptRoomNo(scanner, "Enter room number to edit: ");
+        if (roomNo == null) {
+            return;
+        }
+        Room room = findRoom(roomNo);
+        if (room == null) {
+            System.out.println("Room " + roomNo + " does not exist.");
+            return;
+        }
+        System.out.println("Current: " + room);
+        Integer newCapacity = InputValidator.promptCapacity(scanner);
+        if (newCapacity == null) {
+            return;
+        }
+        if (newCapacity == room.getCapacity()) {
+            System.out.println("No changes made.");
+            return;
+        }
+        if (!room.setCapacity(newCapacity)) {
+            System.out.println("Cannot set capacity to " + newCapacity
+                    + ": " + room.getOccupiedCount() + " bed(s) are already occupied.");
+            return;
+        }
+        HostelStorage.saveRooms(rooms);
+        System.out.println("Updated: " + room);
+    }
+
+    private void vacateRoom() {
+        if (students.isEmpty()) {
+            System.out.println("No students added yet.");
+            return;
+        }
+        String rollNo = InputValidator.promptRollNo(scanner, "Enter roll number of student to vacate: ");
+        if (rollNo == null) {
+            return;
+        }
+        Student student = findStudent(rollNo);
+        if (student == null) {
+            System.out.println("No student found with roll number " + rollNo + ".");
+            return;
+        }
+        if (!student.isAllocated()) {
+            System.out.println(student.getName() + " is not allocated to any room.");
+            return;
+        }
+        String roomNo = student.getRoomNo();
+        Boolean confirm = InputValidator.promptConfirm(scanner,
+                "Vacate " + student.getName() + " (" + rollNo + ") from Room " + roomNo + "?");
+        if (confirm == null || !confirm) {
+            System.out.println("Vacate cancelled.");
+            return;
+        }
+        Room room = findRoom(roomNo);
+        if (room != null) {
+            room.removeOccupant(rollNo);
+            HostelStorage.saveRooms(rooms);
+        }
+        student.setRoomNo("");
+        HostelStorage.saveStudents(students);
+        System.out.println("Vacated: " + student.getName() + " (" + rollNo + ") left Room " + roomNo
+                + ". The bed is free now.");
+    }
+
+    private void transferStudent() {
+        if (students.isEmpty()) {
+            System.out.println("No students added yet.");
+            return;
+        }
+        if (rooms.isEmpty()) {
+            System.out.println("No rooms added yet.");
+            return;
+        }
+        String rollNo = InputValidator.promptRollNo(scanner, "Enter roll number of student to transfer: ");
+        if (rollNo == null) {
+            return;
+        }
+        Student student = findStudent(rollNo);
+        if (student == null) {
+            System.out.println("No student found with roll number " + rollNo + ".");
+            return;
+        }
+        if (!student.isAllocated()) {
+            System.out.println(student.getName() + " is not allocated yet. Use option 3 to allocate a room.");
+            return;
+        }
+        String currentRoomNo = student.getRoomNo();
+        System.out.println(student.getName() + " is currently in Room " + currentRoomNo + ".");
+        String newRoomNo = InputValidator.promptRoomNo(scanner, "Enter new room number: ");
+        if (newRoomNo == null) {
+            return;
+        }
+        if (newRoomNo.equalsIgnoreCase(currentRoomNo)) {
+            System.out.println(student.getName() + " is already in Room " + currentRoomNo + ".");
+            return;
+        }
+        Room newRoom = findRoom(newRoomNo);
+        if (newRoom == null) {
+            System.out.println("Room " + newRoomNo + " does not exist.");
+            return;
+        }
+        if (!newRoom.hasFreeBed()) {
+            System.out.println("Room " + newRoomNo + " is full.");
+            return;
+        }
+        Boolean confirm = InputValidator.promptConfirm(scanner,
+                "Transfer " + student.getName() + " (" + rollNo + ") from Room "
+                        + currentRoomNo + " to Room " + newRoomNo + "?");
+        if (confirm == null || !confirm) {
+            System.out.println("Transfer cancelled.");
+            return;
+        }
+        Room oldRoom = findRoom(currentRoomNo);
+        if (oldRoom != null) {
+            oldRoom.removeOccupant(rollNo);
+        }
+        newRoom.addOccupant(rollNo);
+        student.setRoomNo(newRoomNo);
+        HostelStorage.saveRooms(rooms);
+        HostelStorage.saveStudents(students);
+        System.out.println("Transferred: " + student.getName() + " (" + rollNo + ") -> Room " + newRoomNo + ".");
+    }
+
+    private void deleteStudent() {
+        if (students.isEmpty()) {
+            System.out.println("No students added yet.");
+            return;
+        }
+        String rollNo = InputValidator.promptRollNo(scanner, "Enter roll number of student to delete: ");
+        if (rollNo == null) {
+            return;
+        }
+        Student student = findStudent(rollNo);
+        if (student == null) {
+            System.out.println("No student found with roll number " + rollNo + ".");
+            return;
+        }
+        System.out.println("Current: " + student);
+        Boolean confirm = InputValidator.promptConfirm(scanner,
+                "Delete " + student.getName() + " (" + rollNo + ") permanently?");
+        if (confirm == null || !confirm) {
+            System.out.println("Delete cancelled.");
+            return;
+        }
+        if (student.isAllocated()) {
+            Room room = findRoom(student.getRoomNo());
+            if (room != null) {
+                room.removeOccupant(rollNo);
+                HostelStorage.saveRooms(rooms);
+            }
+        }
+        students.remove(student);
+        HostelStorage.saveStudents(students);
+        System.out.println("Deleted student: " + student.getName() + " (" + rollNo + ").");
+    }
+
+    private void deleteRoom() {
+        if (rooms.isEmpty()) {
+            System.out.println("No rooms added yet.");
+            return;
+        }
+        String roomNo = InputValidator.promptRoomNo(scanner, "Enter room number to delete: ");
+        if (roomNo == null) {
+            return;
+        }
+        Room room = findRoom(roomNo);
+        if (room == null) {
+            System.out.println("Room " + roomNo + " does not exist.");
+            return;
+        }
+        if (room.getOccupiedCount() > 0) {
+            System.out.println("Room " + roomNo + " still has " + room.getOccupiedCount()
+                    + " student(s): " + room.getOccupantRollNos()
+                    + ". Vacate or transfer them first (options 13/14).");
+            return;
+        }
+        Boolean confirm = InputValidator.promptConfirm(scanner,
+                "Delete Room " + roomNo + " permanently?");
+        if (confirm == null || !confirm) {
+            System.out.println("Delete cancelled.");
+            return;
+        }
+        rooms.remove(room);
+        HostelStorage.saveRooms(rooms);
+        System.out.println("Deleted Room " + roomNo + ".");
     }
 
     private Student findStudent(String rollNo) {
