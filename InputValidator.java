@@ -162,6 +162,65 @@ public class InputValidator {
         }
     }
 
+    /** Edit prompt: blank keeps the current name, "cancel" aborts. */
+    public static String promptOptionalName(Scanner scanner, String currentName) {
+        while (true) {
+            System.out.print("Enter new name (blank = keep \"" + currentName + "\"): ");
+            String value = scanner.nextLine().trim();
+            if (isCancel(value)) {
+                System.out.println("Cancelled.");
+                return null;
+            }
+            if (value.isEmpty()) {
+                return currentName;
+            }
+            if (!isValidName(value)) {
+                System.out.println("Invalid name. Use 2-50 letters, spaces, '.', ''' or '-'.");
+            } else {
+                return value;
+            }
+        }
+    }
+
+    /** Edit prompt: blank keeps the current course, "cancel" aborts. */
+    public static String promptOptionalCourse(Scanner scanner, String currentCourse) {
+        while (true) {
+            System.out.print("Enter new course (blank = keep \"" + currentCourse + "\"): ");
+            String value = scanner.nextLine().trim();
+            if (isCancel(value)) {
+                System.out.println("Cancelled.");
+                return null;
+            }
+            if (value.isEmpty()) {
+                return currentCourse;
+            }
+            if (!isValidCourse(value)) {
+                System.out.println("Invalid course. Use 2-50 characters, without commas or semicolons.");
+            } else {
+                return value;
+            }
+        }
+    }
+
+    /** Yes/no confirmation. Returns TRUE/FALSE, or null on "cancel". */
+    public static Boolean promptConfirm(Scanner scanner, String label) {
+        while (true) {
+            System.out.print(label + " (yes/no): ");
+            String value = scanner.nextLine().trim();
+            if (isCancel(value)) {
+                System.out.println("Cancelled.");
+                return null;
+            }
+            if (value.equalsIgnoreCase("yes") || value.equalsIgnoreCase("y")) {
+                return Boolean.TRUE;
+            }
+            if (value.equalsIgnoreCase("no") || value.equalsIgnoreCase("n")) {
+                return Boolean.FALSE;
+            }
+            System.out.println("Please type yes or no (or 'cancel' to go back).");
+        }
+    }
+
     /** Free-text search prompt: blank is rejected, "cancel" aborts. */
     public static String promptSearchText(Scanner scanner, String label) {
         while (true) {
