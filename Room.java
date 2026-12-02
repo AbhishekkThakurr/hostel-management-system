@@ -20,6 +20,15 @@ public class Room {
         return capacity;
     }
 
+    /** Sets a new capacity. Fails if it is below the occupied count. */
+    public boolean setCapacity(int newCapacity) {
+        if (newCapacity < getOccupiedCount()) {
+            return false;
+        }
+        this.capacity = newCapacity;
+        return true;
+    }
+
     public List<String> getOccupantRollNos() {
         return occupantRollNos;
     }
@@ -45,6 +54,11 @@ public class Room {
         }
         occupantRollNos.add(rollNo);
         return true;
+    }
+
+    /** Removes a student from this room. Returns true if they were here. */
+    public boolean removeOccupant(String rollNo) {
+        return occupantRollNos.removeIf(r -> r.equalsIgnoreCase(rollNo));
     }
 
     @Override
