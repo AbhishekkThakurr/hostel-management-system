@@ -1,3 +1,6 @@
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
 import java.util.List;
 
 /**
@@ -77,6 +80,70 @@ public class FeesReport {
         } else if (allocatedStudents < students.size()) {
             System.out.println("Note: " + (students.size() - allocatedStudents)
                     + " student(s) are still waiting for a room and pay no fee yet.");
+        }
+    }
+
+    /** Day 7: writes the same report to a text file for sharing/printing. */
+    public static void exportReport(List<Room> rooms, List<Student> students, String filename) {
+        if (rooms.isEmpty()) {
+            System.out.println("No rooms added yet. Add a room first (option 1).");
+            return;
+        }
+        int totalBeds = 0;
+        int occupiedBeds = 0;
+        for (Room room : rooms) {
+            totalBeds += room.getCapacity();
+            occupiedBeds += room.getOccupiedCount();
+        }
+        int freeBeds = totalBeds - occupiedBeds;
+        double occupancyPercent = totalBeds == 0 ? 0.0 : (occupiedBeds * 100.0 / totalBeds);
+        int allocatedStudents = 0;
+        for (Student student : students) {
+            if (student.isAllocated()) {
+                allocatedStudents++;
+            }
+        }
+        int expectedCollection = allocatedStudents * MONTHLY_FEE_PER_STUDENT;
+        int potentialCollection = totalBeds * MONTHLY_FEE_PER_STUDENT;
+        int lostToVacancy = potentialCollection - expectedCollection;
+
+        try (PrintWriter out = new PrintWriter(new FileWriter(filename))) {
+            out.println("===== Occupancy and Fees Report =====");
+            out.println("--- Occupancy ---");
+            out.println("Total rooms: " + rooms.size());
+            out.println("Total beds: " + totalBeds);
+            out.println("Occupied beds: " + occupiedBeds);
+            out.println("Free beds: " + freeBeds);
+            out.printf("Occupancy: %.1f%%%n", occupancyPercent);
+            out.println("Per-room occupancy:");
+            for (Room room : rooms) {
+                double roomPercent = room.getCapacity() == 0 ? 0.0
+                        : (room.getOccupiedCount() * 100.0 / room.getCapacity());
+                out.printf("  Room %s: %d/%d occupied (%.1f%%), %d free%n",
+                        room.getRoomNo(), room.getOccupiedCount(), room.getCapacity(),
+                        roomPercent, room.getFreeBeds());
+            }
+            out.println("--- Fees (per month) ---");
+            out.println("Fee per student: Rs. " + MONTHLY_FEE_PER_STUDENT);
+            out.println("Allocated students: " + allocatedStudents + " of " + students.size());
+            out.println("Expected monthly collection: Rs. " + expectedCollection);
+            out.println("Potential collection if full: Rs. " + potentialCollection);
+            out.println("Lost to vacant beds: Rs. " + lostToVacancy);
+            out.println("Per-room fees:");
+            for (Room room : rooms) {
+                int roomFees = room.getOccupiedCount() * MONTHLY_FEE_PER_STUDENT;
+                out.println("  Room " + room.getRoomNo() + ": Rs. " + roomFees
+                        + " (" + room.getOccupiedCount() + " student(s))");
+            }
+            if (students.isEmpty()) {
+                out.println("No students added yet, so no fees are expected.");
+            } else if (allocatedStudents < students.size()) {
+                out.println("Note: " + (students.size() - allocatedStudents)
+                        + " student(s) are still waiting for a room and pay no fee yet.");
+            }
+            System.out.println("Report exported to " + filename + ".");
+        } catch (IOException e) {
+            System.out.println("Could not export report: " + e.getMessage());
         }
     }
 }
