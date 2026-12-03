@@ -1,3 +1,5 @@
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Scanner;
 
@@ -13,6 +15,10 @@ public class HostelManagement {
             System.out.println("Loaded " + rooms.size() + " room(s) and "
                     + students.size() + " student(s) from CSV files.");
             System.out.println();
+        } else {
+            System.out.println("No saved data yet. Tip: choose option 18 to load sample data,");
+            System.out.println("or add your first room with option 1.");
+            System.out.println();
         }
     }
 
@@ -27,7 +33,7 @@ public class HostelManagement {
             printMenu();
             String choice = scanner.nextLine().trim();
             if (choice.isEmpty()) {
-                System.out.println("Please type a menu number (1-17), or 0 to exit.");
+                System.out.println("Please type a menu number (1-19), or 0 to exit.");
             } else if (choice.equals("0")
                     || choice.equalsIgnoreCase("exit")
                     || choice.equalsIgnoreCase("quit")) {
@@ -87,8 +93,14 @@ public class HostelManagement {
                         running = false;
                         System.out.println("Goodbye!");
                         break;
+                    case "18":
+                        loadSampleData();
+                        break;
+                    case "19":
+                        exportReport();
+                        break;
                     default:
-                        System.out.println("Invalid option \"" + choice + "\". Please choose 1-17, or 0 to exit.");
+                        System.out.println("Invalid option \"" + choice + "\". Please choose 1-19, or 0 to exit.");
                         break;
                 }
             }
@@ -130,6 +142,9 @@ public class HostelManagement {
         System.out.println("14. Transfer a student to another room");
         System.out.println("15. Delete a student");
         System.out.println("16. Delete a room");
+        System.out.println("--- Day 7 polish ---");
+        System.out.println("18. Load sample data (4 rooms, 6 students)");
+        System.out.println("19. Export occupancy and fees report to report.txt");
         System.out.println("17. Exit  (or type 0 / exit / quit)");
         System.out.print("Choose an option: ");
     }
@@ -221,8 +236,10 @@ public class HostelManagement {
             System.out.println("No rooms added yet.");
             return;
         }
-        System.out.println("All rooms (" + rooms.size() + "):");
-        for (Room room : rooms) {
+        List<Room> sorted = new ArrayList<>(rooms);
+        sorted.sort(Comparator.comparing(Room::getRoomNo, String.CASE_INSENSITIVE_ORDER));
+        System.out.println("All rooms (" + sorted.size() + "):");
+        for (Room room : sorted) {
             System.out.println("  " + room);
         }
     }
@@ -232,8 +249,11 @@ public class HostelManagement {
             System.out.println("No students added yet.");
             return;
         }
-        System.out.println("All students (" + students.size() + "):");
-        for (Student student : students) {
+        List<Student> sorted = new ArrayList<>(students);
+        sorted.sort(Comparator.comparing(Student::getName, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(Student::getRollNo, String.CASE_INSENSITIVE_ORDER));
+        System.out.println("All students (" + sorted.size() + "):");
+        for (Student student : sorted) {
             System.out.println("  " + student);
         }
     }
@@ -564,6 +584,32 @@ public class HostelManagement {
         rooms.remove(room);
         HostelStorage.saveRooms(rooms);
         System.out.println("Deleted Room " + roomNo + ".");
+    }
+
+    // --- Day 7: sample data and report export ---
+
+    private void loadSampleData() {
+        if (!rooms.isEmpty() || !students.isEmpty()) {
+            Boolean confirm = InputValidator.promptConfirm(scanner,
+                    "Sample data will replace the current " + rooms.size() + " room(s) and "
+                            + students.size() + " student(s). Continue?");
+            if (confirm == null || !confirm) {
+                System.out.println("Sample data load cancelled.");
+                return;
+            }
+        }
+        rooms.clear();
+        rooms.addAll(SampleData.sampleRooms());
+        students.clear();
+        students.addAll(SampleData.sampleStudents());
+        HostelStorage.saveRooms(rooms);
+        HostelStorage.saveStudents(students);
+        System.out.println("Sample data loaded: " + rooms.size() + " room(s) and "
+                + students.size() + " student(s). Try options 4, 5, 6 and 10 to explore.");
+    }
+
+    private void exportReport() {
+        FeesReport.exportReport(rooms, students, "report.txt");
     }
 
     private Student findStudent(String rollNo) {
